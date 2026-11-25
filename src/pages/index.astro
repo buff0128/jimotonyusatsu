@@ -3,6 +3,7 @@
 import Icon from '../components/Icon.astro';
 import RecentViewed from '../components/RecentViewed.astro';
 import Base from '../layouts/Base.astro';
+import { caseTitle } from '../lib/case-title';
 import { categoryLabel } from '../lib/categories';
 import { getAreaCounts, listCases, listPrefsWithCounts, type CaseSummary } from '../lib/db';
 import { leftText, nextDeadline, type DeadlineCandidate } from '../lib/deadlines';
@@ -111,7 +112,7 @@ function boardMeta(c: CaseSummary) {
                     </>
                   )}
                 </span>
-                <span class="board-name">{c.ai_project_name ?? c.project_name}</span>
+                <span class="board-name">{caseTitle(c)}</span>
               </a>
             );
           })

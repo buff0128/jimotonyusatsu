@@ -1,5 +1,6 @@
 ---
 // 横の枠の、案件の短い一覧（件名と「発注機関・あと◯日」）
+import { caseTitle } from '../lib/case-title';
 import type { CaseSummary } from '../lib/db';
 import { leftText, nextDeadline, shortDate, type DeadlineCandidate } from '../lib/deadlines';
 
@@ -23,7 +24,7 @@ const meta = (c: CaseSummary) => {
     const { next, issue } = meta(c);
     return (
       <a class="side-case" href={`/cases/${c.id}`}>
-        {c.ai_project_name ?? c.project_name}
+        {caseTitle(c)}
         <span class="side-case-meta">
           {[showOrg ? c.organization_name : null, issue].filter(Boolean).join('・')}
           {next.state === 'open' && (

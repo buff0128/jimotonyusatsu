@@ -633,32 +633,33 @@ export async function listSitemapCases(): Promise<{ id: string; generated_at: st
 }
 
 /** 統計が出せる（過去12か月で minYearly 件以上）発注機関。ページのある（org_stats にある）機関だけ */
-export async function listSitemapOrgs(minYearly: number): Promise<string[]> {
+export async function listSitemapOrgs(minYearly: number, minListed: number): Promise<string[]> {
   const { results } = await db()
     .prepare(
       `SELECT o.org_id FROM org_insights i JOIN org_stats o ON o.org_id = i.org_id
-       WHERE json_extract(i.data, '$.total') >= ?`,
+       WHERE json_extract(i.data, '$.total') >= ? AND o.case_count >= ?`,
     )
-    .bind(minYearly)
+    .bind(minYearly, minListed)
     .all<{ org_id: string }>();
   return results.map((r) => r.org_id);
 }
 
 /** 統計が出せる業種ページ。pref_slug が null なら全国（/gyoshu/{tag}） */
-export async function listSitemapAreaTags(minYearly: number): Promise<{ pref_slug: string | null; tag: string }[]> {
+export async function listSitemapAreaTags(minYearly: number, minListed: number): Promise<{ pref_slug: string | null; tag: string }[]> {
   const { results } = await db()
     .prepare(
       `SELECT p.slug AS pref_slug, t.tag FROM area_tag_insights t
        LEFT JOIN areas p ON p.code = t.lg_code AND p.kind = 'pref'
-       WHERE (t.lg_code = '' OR p.slug IS NOT NULL) AND json_extract(t.data, '$.total') >= ?`,
+       JOIN case_counts k ON k.dim = 'tag' AND k.lg_code = t.lg_code AND k.value = t.tag
+       WHERE (t.lg_code = '' OR p.slug IS NOT NULL) AND json_extract(t.data, '$.total') >= ? AND k.n >= ?`,
     )
-    .bind(minYearly)
+    .bind(minYearly, minListed)
     .all<{ pref_slug: string | null; tag: string }>();
   return results;
 }
 
 /** 案件のある 都道府県・都道府県×種別・市区町村（case_counts から。ハブページ） */
-export async function listSitemapAreas(): Promise<{ prefs: string[]; prefCategories: { pref_slug: string; category: string }[]; cities: { pref_slug: string; slug: string }[] }> {
+export async function listSitemapAreas(minCityListed: number): Promise<{ prefs: string[]; prefCategories: { pref_slug: string; category: string }[]; cities: { pref_slug: string; slug: string }[] }> {
   const [prefs, categories, cities] = await db().batch([
     db().prepare(
       `SELECT a.slug FROM case_counts k JOIN areas a ON a.code = k.lg_code
@@ -670,8 +671,8 @@ export async function listSitemapAreas(): Promise<{ prefs: string[]; prefCategor
     ),
     db().prepare(
       `SELECT p.slug AS pref_slug, a.slug FROM case_counts k JOIN areas a ON a.code = k.value JOIN areas p ON p.code = k.lg_code
-       WHERE k.dim = 'city' AND k.n > 0 ORDER BY p.sort, a.sort, a.code`,
-    ),
+       WHERE k.dim = 'city' AND k.n >= ? ORDER BY p.sort, a.sort, a.code`,
+    ).bind(minCityListed),
   ]);
   return {
     prefs: (prefs.results as { slug: string }[]).map((r) => r.slug),

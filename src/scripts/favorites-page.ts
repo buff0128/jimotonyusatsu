@@ -1,5 +1,6 @@
 // /favorites の中身を描く。保存してあるのは ID と登録日時だけなので、案件・発注機関の情報は API から取る。
 // データ由来の文字列は textContent で入れ、HTML として解釈させない
+import { caseTitle } from '../lib/case-title';
 import { categoryLabel } from '../lib/categories';
 import { formatDate } from '../lib/format';
 import { CHANGE_EVENT, isAvailable, list, remove, type FavoriteEntry, type FavoriteKind } from './favorites-store';
@@ -90,7 +91,7 @@ async function renderCases(entries: FavoriteEntry[]) {
         : '提出期限は公告をご確認ください';
       return el('li', { className: state === 'past' ? 'past' : '' }, [
         el('div', { className: 'body' }, [
-          el('a', { className: 'title', href: `/cases/${item.id}`, textContent: item.ai_project_name ?? item.project_name }),
+          el('a', { className: 'title', href: `/cases/${item.id}`, textContent: caseTitle(item) }),
           el('div', { className: 'meta' }, [
             el('span', { textContent: categoryLabel(item.category) }),
             el('span', { textContent: item.organization_name ?? '' }),

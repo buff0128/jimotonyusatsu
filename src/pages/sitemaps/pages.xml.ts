@@ -1,16 +1,17 @@
 // ハブ（トップ・都道府県・市区町村・種別・業種）、統計のある業種ページ、解説記事、固定ページ
+// 市区町村・業種は掲載中が MIN_LISTED_CASES 件以上のときだけ（ページ側の noindex と同じ条件）
 // 絞り込み・ページ送り（?page=）・検索・お気に入りは noindex なので載せない
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { listSitemapAreas, listSitemapAreaTags } from '../../lib/db';
 import { findGyoshu } from '../../lib/gyoshu';
-import { MIN_YEARLY_CASES } from '../../lib/insights';
+import { MIN_LISTED_CASES, MIN_YEARLY_CASES } from '../../lib/insights';
 import { type SitemapEntry, urlsetResponse } from '../../lib/sitemap';
 
 export const GET: APIRoute = async () => {
   const [areas, areaTags, docs] = await Promise.all([
-    listSitemapAreas(),
-    listSitemapAreaTags(MIN_YEARLY_CASES),
+    listSitemapAreas(MIN_LISTED_CASES),
+    listSitemapAreaTags(MIN_YEARLY_CASES, MIN_LISTED_CASES),
     getCollection('pages'),
   ]);
   const paths: string[] = [

@@ -23,6 +23,7 @@ import {
 } from '../lib/db';
 import { todayInJst } from '../lib/format';
 import { GYOSHU } from '../lib/gyoshu';
+import { hasEnoughListings } from '../lib/insights';
 
 type Props = { pref: Area; city: Area | null };
 
@@ -79,6 +80,7 @@ const crumbs = city ? [{ label: pref.name, href: `/${pref.slug}` }, { label: cit
   title={`${city ? `${pref.name}${city.name}` : pref.name}の入札情報`}
   description={`${lead}現在${counts.total}件。締切が近い仕事、よく発注する機関、業種から探せます。`}
   header="local"
+  noindex={Boolean(city) && !hasEnoughListings(counts.total)}
   searchScope={{ name, prefSlug: pref.slug, citySlug: city?.slug }}
   bare
 >

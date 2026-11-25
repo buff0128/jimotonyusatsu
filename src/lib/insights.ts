@@ -4,6 +4,16 @@ import type { MonthlySeries, PeakMonth } from './db';
 /** 年間この件数未満なら統計を出さず、ページは noindex（scripts/lib/stats.mjs と同じ値） */
 export const MIN_YEARLY_CASES = 5;
 
+/**
+ * 掲載中（D1 にある直近の公告）がこの件数未満の業種・機関・市区町村のページは noindex にして、サイトマップにも載せない。
+ * 統計（年間件数）があっても、開いたときに仕事が0〜2件しか無いページは「中身の薄いページ」に見えるため
+ */
+export const MIN_LISTED_CASES = 3;
+
+export function hasEnoughListings(n: number | null | undefined): boolean {
+  return (n ?? 0) >= MIN_LISTED_CASES;
+}
+
 export function hasEnoughData(series: MonthlySeries | null | undefined): series is MonthlySeries {
   return Boolean(series && series.total >= MIN_YEARLY_CASES);
 }

@@ -18,6 +18,7 @@ import { formatDate, formatFileSize } from '../../lib/format';
 import { listGuides } from '../../lib/guides';
 import { gyoshuLabel } from '../../lib/gyoshu';
 import { caseNoindex } from '../../lib/indexing';
+import { cleanCaseTitle } from '../../lib/case-title';
 import { computeLabels } from '../../lib/labels';
 
 const item = await getCase(Astro.params.id ?? '');
@@ -76,7 +77,7 @@ const [sameOrg, sameCity, sameTag] = await Promise.all([
 
 const attachments = parseAttachments(item.attachments);
 const category = findCategory(item.category ?? extracted.category ?? '');
-const title = extracted.project_name ?? item.project_name;
+const title = cleanCaseTitle(extracted.project_name ?? item.project_name);
 
 const NOT_PROVIDED = '公告をご確認ください';
 type Link = { text: string; href?: string };

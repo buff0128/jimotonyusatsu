@@ -3,6 +3,7 @@
 // 都道府県・市区町村ページで使う。0件なら何も出さない
 import GyoshuIcon from './GyoshuIcon.astro';
 import LabelChips from './LabelChips.astro';
+import { caseTitle } from '../lib/case-title';
 import type { CaseSummary } from '../lib/db';
 import { categoryLabel } from '../lib/categories';
 import { leftText, nextDeadline, shortDate, type DeadlineCandidate } from '../lib/deadlines';
@@ -49,7 +50,7 @@ function noteMeta(c: CaseSummary) {
                   {tag && <GyoshuIcon slug={tag} size={15} />}
                   {[c.city_name ?? c.pref_name, kind].filter(Boolean).join('・')}
                 </span>
-                <span class="note-title">{c.ai_project_name ?? c.project_name}</span>
+                <span class="note-title">{caseTitle(c)}</span>
                 {labels.length > 0 && <LabelChips slugs={labels} />}
                 {next.state === 'open' && (
                   <span class="note-deadline">

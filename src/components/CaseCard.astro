@@ -2,6 +2,7 @@
 // 案件カード（docs/design/DESIGN.md「案件カード」「締切の箱」）
 //   1行目：地名｜種別・業種　2行目：件名　3行目：発注機関・公告日　4行目：参加しやすさのラベル
 //   右側：締切の箱と☆ボタン。締切の箱の中身と「新着」のピルはブラウザで決める（src/scripts/countdown.ts）
+import { caseTitle } from '../lib/case-title';
 import type { CaseSummary } from '../lib/db';
 import { categoryLabel } from '../lib/categories';
 import { SOON_DAYS, leftText, nextDeadline, shortDate, type DeadlineCandidate } from '../lib/deadlines';
@@ -17,7 +18,7 @@ const { item: c } = Astro.props;
 const place = c.city_name ?? c.pref_name ?? '全国';
 const firstTag = c.tags?.split(',')[0];
 const kind = [c.category ? categoryLabel(c.category) : null, firstTag ? gyoshuLabel(firstTag) : null].filter(Boolean).join('・') || '種別なし';
-const title = c.ai_project_name ?? c.project_name;
+const title = caseTitle(c);
 
 // 締切の候補：参加申請（AI）と入札書の提出（API、なければ AI）
 const tender = c.tender_submission_deadline ?? c.ai_tender_deadline;
