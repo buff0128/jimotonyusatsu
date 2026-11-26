@@ -40,6 +40,8 @@
 | `node scripts/import-ai.mjs` | data/ai/results/{id}.json（AI の抽出結果）を検証して case_ai・業種タグに取り込む |
 | `node scripts/fetch-kkj-history.mjs` | 統計用に過去12か月分を手元の cases_history へ（D1 には送らない。途中再開できる。全国で約5.7時間） |
 | `node scripts/fetch-awards.mjs` → `node scripts/match-awards.mjs` | 調達ポータルの落札実績を取得し、調達案件番号で案件と照合（落札結果の表示・落札金額の目安に使う） |
+| `sh scripts/daily-update.sh` | 毎朝の更新（官公需API 全国・直近7日の平日 → 業種タグ → 落札実績の差分・照合 → D1 差分同期）。AI 抽出は含めない。ログは data/logs/。`sh scripts/launchd/install-daily-update.sh` で毎日6:40に launchd から実行（`--uninstall` で解除） |
+| `node scripts/fetch-gsc.mjs` | Search Console の検索パフォーマンス（直近28日と前の28日）を data/gsc/ に保存。鍵は data/secrets/gsc-service-account.json |
 | `sh scripts/build-og-image.sh` | OGP 画像（public/og-image.png）を docs/logo から作り直す（macOS の Chrome を使う） |
 | `node scripts/build-areas.mjs <csv>` | 全国の市区町村スラッグ（migrations/0005）を生成。CSV は Geolonia 住所データ |
 | `pnpm fetch:ppi` | 茨城県の入札情報公開サービス（建設工事・コンサル／物品・役務）から直近3平日分を取得（試作。D1 には同期しない。[docs/SOURCES_IBARAKI.md](docs/SOURCES_IBARAKI.md)） |

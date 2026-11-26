@@ -37,14 +37,23 @@ const linkableOrgs = await existingOrgIds(insight?.top_orgs.map((o) => o.org_id)
 // 絞り込みが無いときの result.total は集計テーブルの正確な件数
 const thin = !hasEnoughData(insight) || !hasEnoughListings(result.total);
 const heading = `${pref.name}の${gyoshu.label}の入札情報`;
+// 検索結果向け：タイトルに掲載件数、説明文に年間件数と主な発注機関（Search Console：県×業種の検索が40〜70位、2026-11-26）
+const fmt = (n: number) => n.toLocaleString('ja-JP');
+const pageTitle = result.total > 0 ? `${heading}（${fmt(result.total)}件掲載）` : heading;
+const yearly = hasEnoughData(insight) && insight ? `過去12か月は${fmt(insight.total)}件。` : '';
+const topOrgs = insight?.top_orgs.slice(0, 3).map((o) => o.name) ?? [];
+const pageDescription =
+  `${pref.name}の${gyoshu.label}（${gyoshu.description}）の入札・公告を${fmt(result.total)}件掲載中。${yearly}` +
+  (topOrgs.length > 0 ? `主な発注機関は${topOrgs.join('・')}。` : '') +
+  '締切や市区町村で絞り込んで無料で探せます。';
 const basePath = `/${pref.slug}/gyoshu/${gyoshu.slug}`;
 const conditions = describeQuery(query, city?.name);
 ---
 
 <Base
   noindex={filtered || thin}
-  title={heading}
-  description={`${pref.name}の${gyoshu.label}の入札の仕事の一覧です。${gyoshu.description}の仕事を掲載しています。`}
+  title={pageTitle}
+  description={pageDescription}
   bare
 >
   <CaseBrowser

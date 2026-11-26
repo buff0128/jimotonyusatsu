@@ -73,12 +73,24 @@ const savedQuery = city ? `city=${city.slug}&pref=${pref.slug}` : `pref=${pref.s
 const lead = city
   ? `国・${pref.name}・${city.name}などが、${city.name}内で出した仕事をまとめています。`
   : `国・${pref.name}・県内の市町村などが、${pref.name}内で出した仕事をまとめています。`;
+// 検索結果でクリックされるよう、タイトルと説明文に件数と主な発注機関を入れる（Search Console：市名＋入札で8〜20位なのにクリック0、2026-11-26）
+const placeName = city ? `${pref.name}${city.name}` : pref.name;
+const fmt = (n: number) => n.toLocaleString('ja-JP');
+const titleCounts = counts.total > 0 ? `（${fmt(counts.total)}件掲載${counts.week > 0 ? `・今週${fmt(counts.week)}件` : ''}）` : '';
+const pageTitle = `${placeName}の入札情報${titleCounts}`;
+const orgNames = orgs.slice(0, 3).map((o) => o.organization_name);
+const pageDescription =
+  `${placeName}の入札・公告を${fmt(counts.total)}件掲載中（${asOf ?? '最新'}時点）。` +
+  (counts.week > 0 ? `今週の新着${fmt(counts.week)}件、` : '') +
+  (counts.due7 > 0 ? `締切7日以内${fmt(counts.due7)}件。` : '') +
+  (orgNames.length > 0 ? `${orgNames.join('・')}などの仕事を、` : '') +
+  '業種や締切から無料で探せます。';
 const crumbs = city ? [{ label: pref.name, href: `/${pref.slug}` }, { label: city.name }] : [{ label: pref.name }];
 ---
 
 <Base
-  title={`${city ? `${pref.name}${city.name}` : pref.name}の入札情報`}
-  description={`${lead}現在${counts.total}件。締切が近い仕事、よく発注する機関、業種から探せます。`}
+  title={pageTitle}
+  description={pageDescription}
   header="local"
   noindex={Boolean(city) && !hasEnoughListings(counts.total)}
   searchScope={{ name, prefSlug: pref.slug, citySlug: city?.slug }}
