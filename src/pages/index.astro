@@ -8,7 +8,7 @@ import { categoryLabel } from '../lib/categories';
 import { getAreaCounts, listCases, listPrefsWithCounts, type CaseSummary } from '../lib/db';
 import { leftText, nextDeadline, type DeadlineCandidate } from '../lib/deadlines';
 import { todayInJst } from '../lib/format';
-import { listGuides } from '../lib/guides';
+import { LABELS_GUIDE, listGuides, STEP_PATHS } from '../lib/guides';
 import { gyoshuLabel } from '../lib/gyoshu';
 import { groupByRegion, shortPrefName } from '../lib/regions';
 
@@ -28,6 +28,9 @@ const boardCases = [...pickup.cases, ...dueSoon.cases, ...newest.cases]
   .slice(0, BOARD_SIZE);
 const boardIsPickup = pickup.cases.length === BOARD_SIZE;
 const regions = groupByRegion(prefs);
+// はじめての入札ガイド：基本の流れ（STEP）と、目的別の記事＋ラベルの基準
+const stepGuides = guides.filter((g) => STEP_PATHS.includes(g.path));
+const topicGuides = [...guides.filter((g) => !STEP_PATHS.includes(g.path)), LABELS_GUIDE];
 
 function boardMeta(c: CaseSummary) {
   const tag = c.tags?.split(',')[0];
@@ -123,6 +126,40 @@ function boardMeta(c: CaseSummary) {
       </div>
     </section>
 
+    <section class="container guides">
+      <div class="guides-head">
+        <div>
+          <h2 class="band-title">はじめての入札ガイド</h2>
+          <p class="band-lead">地元の仕事を受けるまでの流れを、順番に解説しています。</p>
+        </div>
+        <a href="/guide" class="guides-all">解説記事をすべて見る　›</a>
+      </div>
+      <div class="guide-grid">
+        {
+          stepGuides.map((g, i) => (
+            <a href={g.path} class="guide-card">
+              <span class="step">STEP {i + 1}</span>
+              <span class="guide-title">{g.shortTitle}</span>
+              <span class="guide-summary">{g.summary}</span>
+            </a>
+          ))
+        }
+      </div>
+      <h3 class="topic-title">目的別に読む</h3>
+      <ul class="topic-list">
+        {
+          topicGuides.map((g) => (
+            <li>
+              <a href={g.path} class="topic-link">
+                <span class="guide-title">{g.shortTitle}</span>
+                <span class="guide-summary">{g.summary}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
     <section class="regions-band">
       <div class="container band-inner">
         <h2 class="band-title">地域から探す</h2>
@@ -145,21 +182,6 @@ function boardMeta(c: CaseSummary) {
       </div>
     </section>
 
-    <section class="container guides">
-      <h2 class="band-title">入札が初めての方へ</h2>
-      <p class="band-lead">地元の仕事を受けるまでの流れを、順番に解説しています。</p>
-      <div class="guide-grid">
-        {
-          guides.slice(0, 4).map((g, i) => (
-            <a href={g.path} class="guide-card">
-              <span class="step">STEP {i + 1}</span>
-              <span class="guide-title">{g.shortTitle}</span>
-              <span class="guide-summary">{g.summary}</span>
-            </a>
-          ))
-        }
-      </div>
-    </section>
   </main>
 </Base>
 
@@ -203,7 +225,13 @@ function boardMeta(c: CaseSummary) {
   .region-more { border: 1px dashed var(--line-strong); background: transparent; display: flex; align-items: center; justify-content: center; }
   .region-more a { font-weight: 700; text-decoration: none; }
 
-  .guides { padding-top: 40px; padding-bottom: 56px; }
+  .guides { padding-top: 8px; padding-bottom: 48px; }
+  .guides-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px 16px; flex-wrap: wrap; }
+  .guides-all { font-weight: 700; text-decoration: none; margin-bottom: 20px; }
+  .topic-title { font-size: 16px; margin: 28px 0 12px; }
+  .topic-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 16px; }
+  .topic-link { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); }
+  .topic-link:hover .guide-title { text-decoration: underline; }
   .guide-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
   .guide-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 18px; text-decoration: none; color: var(--ink); }
   .guide-card:hover { color: var(--ink); border-color: var(--line-strong); }
@@ -212,7 +240,7 @@ function boardMeta(c: CaseSummary) {
   .guide-summary { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; }
 
   @media (max-width: 900px) {
-    .region-grid, .guide-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .region-grid, .guide-grid, .topic-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 600px) {
     .hero { padding-top: 32px; padding-bottom: 32px; gap: 28px; }
@@ -220,6 +248,6 @@ function boardMeta(c: CaseSummary) {
     .hero-lead { font-size: 15px; }
     .hero-lead br { display: none; }
     .board-note.shifted { margin-left: 10px; }
-    .region-grid, .guide-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .region-grid, .guide-grid, .topic-list { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   }
 </style>

@@ -41,6 +41,13 @@ const SUMMARIES: Record<string, string> = {
   '/guide/checklist': '提出前に確認するポイント',
 };
 
+/** コンテンツコレクションの外にある解説ページ（src/pages/guide/labels.astro）。記事一覧とトップの入口で使う */
+export const LABELS_GUIDE = {
+  path: '/guide/labels',
+  shortTitle: '参加しやすさのラベルの基準',
+  summary: '「紙で入札できる」などのラベルの付け方',
+} as const;
+
 export type GuideLink = { path: string; title: string; shortTitle: string; description: string; summary: string };
 
 export async function listGuides(): Promise<GuideLink[]> {
