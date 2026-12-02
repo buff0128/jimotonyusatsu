@@ -8,7 +8,7 @@ export type SitemapEntry = { path: string; lastmod?: string | null };
 export const SITEMAP_MAX_URLS = 50_000;
 
 /** サイトマップインデックスに並べるファイル（src/pages/sitemaps/*.xml.ts） */
-export const SITEMAP_FILES = ['/sitemaps/pages.xml', '/sitemaps/orgs.xml', '/sitemaps/cases.xml'] as const;
+export const SITEMAP_FILES = ['/sitemaps/pages.xml', '/sitemaps/cases.xml'] as const;
 
 const escapeXml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');

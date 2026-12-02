@@ -632,42 +632,25 @@ export async function listSitemapCases(): Promise<{ id: string; generated_at: st
   return results;
 }
 
-/** 統計が出せる（過去12か月で minYearly 件以上）発注機関。ページのある（org_stats にある）機関だけ */
-export async function listSitemapOrgs(minYearly: number, minListed: number): Promise<string[]> {
+/** 統計が出せる全国の業種ページ（/gyoshu/{tag}）。都道府県×業種は常に noindex なので返さない */
+export async function listSitemapNationalTags(minYearly: number, minListed: number): Promise<string[]> {
   const { results } = await db()
     .prepare(
-      `SELECT o.org_id FROM org_insights i JOIN org_stats o ON o.org_id = i.org_id
-       WHERE json_extract(i.data, '$.total') >= ? AND o.case_count >= ?`,
-    )
-    .bind(minYearly, minListed)
-    .all<{ org_id: string }>();
-  return results.map((r) => r.org_id);
-}
-
-/** 統計が出せる業種ページ。pref_slug が null なら全国（/gyoshu/{tag}） */
-export async function listSitemapAreaTags(minYearly: number, minListed: number): Promise<{ pref_slug: string | null; tag: string }[]> {
-  const { results } = await db()
-    .prepare(
-      `SELECT p.slug AS pref_slug, t.tag FROM area_tag_insights t
-       LEFT JOIN areas p ON p.code = t.lg_code AND p.kind = 'pref'
+      `SELECT t.tag FROM area_tag_insights t
        JOIN case_counts k ON k.dim = 'tag' AND k.lg_code = t.lg_code AND k.value = t.tag
-       WHERE (t.lg_code = '' OR p.slug IS NOT NULL) AND json_extract(t.data, '$.total') >= ? AND k.n >= ?`,
+       WHERE t.lg_code = '' AND json_extract(t.data, '$.total') >= ? AND k.n >= ?`,
     )
     .bind(minYearly, minListed)
-    .all<{ pref_slug: string | null; tag: string }>();
-  return results;
+    .all<{ tag: string }>();
+  return results.map((r) => r.tag);
 }
 
-/** 案件のある 都道府県・都道府県×種別・市区町村（case_counts から。ハブページ） */
-export async function listSitemapAreas(minCityListed: number): Promise<{ prefs: string[]; prefCategories: { pref_slug: string; category: string }[]; cities: { pref_slug: string; slug: string }[] }> {
-  const [prefs, categories, cities] = await db().batch([
+/** 案件のある 都道府県と、掲載中が minCityListed 件以上の市区町村（case_counts から。ハブページ） */
+export async function listSitemapAreas(minCityListed: number): Promise<{ prefs: string[]; cities: { pref_slug: string; slug: string }[] }> {
+  const [prefs, cities] = await db().batch([
     db().prepare(
       `SELECT a.slug FROM case_counts k JOIN areas a ON a.code = k.lg_code
        WHERE k.dim = 'all' AND k.lg_code != '' AND k.value = '' AND k.n > 0 ORDER BY a.sort`,
-    ),
-    db().prepare(
-      `SELECT a.slug AS pref_slug, k.value AS category FROM case_counts k JOIN areas a ON a.code = k.lg_code
-       WHERE k.dim = 'category' AND k.lg_code != '' AND k.value != '' AND k.n > 0 ORDER BY a.sort, k.value`,
     ),
     db().prepare(
       `SELECT p.slug AS pref_slug, a.slug FROM case_counts k JOIN areas a ON a.code = k.value JOIN areas p ON p.code = k.lg_code
@@ -676,7 +659,6 @@ export async function listSitemapAreas(minCityListed: number): Promise<{ prefs: 
   ]);
   return {
     prefs: (prefs.results as { slug: string }[]).map((r) => r.slug),
-    prefCategories: categories.results as { pref_slug: string; category: string }[],
     cities: cities.results as { pref_slug: string; slug: string }[],
   };
 }

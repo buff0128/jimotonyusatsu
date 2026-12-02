@@ -66,7 +66,7 @@ const FOOTER_LINKS = [{ href: '/guide', label: '解説記事' }, ...FIXED_PAGES]
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    {(STAGING_NOINDEX || noindex) && <meta name="robots" content="noindex, nofollow" />}
+    {(STAGING_NOINDEX || noindex) && <meta name="robots" content={STAGING_NOINDEX ? 'noindex, nofollow' : 'noindex, follow'} />}
     <title>{fullTitle}</title>
     {description && <meta name="description" content={description} />}
     {canonicalPath && <link rel="canonical" href={new URL(canonicalPath, site).href} />}

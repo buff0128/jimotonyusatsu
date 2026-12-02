@@ -1,11 +1,12 @@
 ---
 // 都道府県の一覧（/ibaraki/list）と、都道府県×種別（/ibaraki/koji）。市区町村・参加しやすさ・業種・締切で絞り込める
+// 常に noindex（src/lib/indexing.ts）
 import CaseBrowser from './CaseBrowser.astro';
 import Base from '../layouts/Base.astro';
 import { CATEGORIES, type CategorySlug } from '../lib/categories';
 import { countByTag, getAreaCounts, listCases, listCitiesWithCounts, type Area } from '../lib/db';
 import { todayInJst } from '../lib/format';
-import { describeQuery, isFiltered, readListQuery, savedQueryOf } from '../lib/list-query';
+import { describeQuery, readListQuery, savedQueryOf } from '../lib/list-query';
 import { PAGE_SIZE } from '../lib/pagination';
 
 type Props = { pref: Area; category?: { slug: CategorySlug; label: string } };
@@ -51,7 +52,7 @@ const savedLabel = [pref.name, category?.label, ...conditions].filter(Boolean).j
 <Base
   title={heading}
   description={`${pref.name}内の官公庁・自治体が公告した${category ? `${category.label}の` : ''}入札の仕事の一覧です。市区町村・業種・参加しやすさで絞り込めます。`}
-  noindex={isFiltered(query)}
+  noindex
   bare
 >
   <CaseBrowser

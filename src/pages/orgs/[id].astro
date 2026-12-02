@@ -1,5 +1,6 @@
 ---
 // 発注機関（/orgs/{org_id}）。機関名は官公需APIの OrganizationName そのまま
+// 常に noindex（src/lib/indexing.ts）。統計は年間5件以上のときだけ出す
 import CaseBrowser from '../../components/CaseBrowser.astro';
 import FavoriteButton from '../../components/FavoriteButton.astro';
 import InsightCard from '../../components/InsightCard.astro';
@@ -7,7 +8,6 @@ import OrgInsightSection from '../../components/OrgInsightSection.astro';
 import Base from '../../layouts/Base.astro';
 import { getOrg, getOrgInsight, listCases } from '../../lib/db';
 import { todayInJst } from '../../lib/format';
-import { hasEnoughData, hasEnoughListings } from '../../lib/insights';
 import { describeQuery, isFiltered, readListQuery } from '../../lib/list-query';
 import { PAGE_SIZE } from '../../lib/pagination';
 
@@ -29,12 +29,10 @@ const [result, insight] = await Promise.all([
   ),
   getOrgInsight(org.org_id),
 ]);
-// 統計が出せない（年間5件未満）か、掲載中が少ない（MIN_LISTED_CASES 未満）機関のページは noindex
-const thin = !hasEnoughData(insight) || !hasEnoughListings(org.case_count);
 const heading = `${org.organization_name}の入札情報`;
 ---
 
-<Base noindex={filtered || thin} title={heading} description={`${org.organization_name}が公告した入札の仕事の一覧です（${org.case_count}件）。`} bare>
+<Base noindex title={heading} description={`${org.organization_name}が公告した入札の仕事の一覧です（${org.case_count}件）。`} bare>
   <CaseBrowser
     crumbs={[...(org.pref_slug ? [{ label: org.prefecture_name ?? '', href: `/${org.pref_slug}` }] : []), { label: org.organization_name }]}
     heading={heading}

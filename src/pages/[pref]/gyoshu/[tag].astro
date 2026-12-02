@@ -1,5 +1,5 @@
 ---
-// 都道府県 × 業種（/ibaraki/gyoshu/seiso）
+// 都道府県 × 業種（/ibaraki/gyoshu/seiso）。常に noindex（src/lib/indexing.ts）
 import AreaTagInsightSection from '../../../components/AreaTagInsightSection.astro';
 import CaseBrowser from '../../../components/CaseBrowser.astro';
 import GyoshuNote from '../../../components/GyoshuNote.astro';
@@ -8,7 +8,7 @@ import Base from '../../../layouts/Base.astro';
 import { existingOrgIds, getAreaTagInsight, getPrefBySlug, listCases, listCitiesWithCounts } from '../../../lib/db';
 import { todayInJst } from '../../../lib/format';
 import { findGyoshu } from '../../../lib/gyoshu';
-import { hasEnoughData, hasEnoughListings } from '../../../lib/insights';
+import { hasEnoughData } from '../../../lib/insights';
 import { describeQuery, isFiltered, readListQuery, savedQueryOf } from '../../../lib/list-query';
 import { PAGE_SIZE } from '../../../lib/pagination';
 
@@ -33,9 +33,6 @@ const [result, insight] = await Promise.all([
   getAreaTagInsight(pref.lg_code, gyoshu.slug),
 ]);
 const linkableOrgs = await existingOrgIds(insight?.top_orgs.map((o) => o.org_id) ?? []);
-// 統計が出せない（年間5件未満）か、掲載中が少ない（MIN_LISTED_CASES 未満）地域×業種のページは noindex。
-// 絞り込みが無いときの result.total は集計テーブルの正確な件数
-const thin = !hasEnoughData(insight) || !hasEnoughListings(result.total);
 const heading = `${pref.name}の${gyoshu.label}の入札情報`;
 // 検索結果向け：タイトルに掲載件数、説明文に年間件数と主な発注機関（Search Console：県×業種の検索が40〜70位、2026-11-26）
 const fmt = (n: number) => n.toLocaleString('ja-JP');
@@ -51,7 +48,7 @@ const conditions = describeQuery(query, city?.name);
 ---
 
 <Base
-  noindex={filtered || thin}
+  noindex
   title={pageTitle}
   description={pageDescription}
   bare

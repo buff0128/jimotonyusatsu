@@ -23,7 +23,7 @@ import {
 } from '../lib/db';
 import { todayInJst } from '../lib/format';
 import { GYOSHU } from '../lib/gyoshu';
-import { hasEnoughListings } from '../lib/insights';
+import { cityNoindex } from '../lib/indexing';
 
 type Props = { pref: Area; city: Area | null };
 
@@ -92,7 +92,7 @@ const crumbs = city ? [{ label: pref.name, href: `/${pref.slug}` }, { label: cit
   title={pageTitle}
   description={pageDescription}
   header="local"
-  noindex={Boolean(city) && !hasEnoughListings(counts.total)}
+  noindex={!city ? false : cityNoindex(counts.total)}
   searchScope={{ name, prefSlug: pref.slug, citySlug: city?.slug }}
   bare
 >
