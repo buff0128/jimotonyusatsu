@@ -1,7 +1,8 @@
 ---
 // 都道府県・市区町村のページ（docs/design/LocalCity.dc.html）
-//   今日の一言 → 件数のタイル → 今週のねらい目（掲示板）→ 締切が近い仕事 → 新しく貼り出された仕事 → 業種から探す ／ 横：よく発注する機関・となりの市町村（都道府県は市区町村の一覧）
+//   今日の一言 → 件数のタイル → 今週のねらい目（掲示板）→ 締切が近い仕事 → 新しく貼り出された仕事 → 入札の傾向（過去12か月）→ 業種から探す ／ 横：よく発注する機関・となりの市町村（都道府県は市区町村の一覧）
 // 件数はすべて同期のときに計算した値（case_counts）を読むだけ。「◯月◯日時点」を添える
+import AreaInsightSection from './AreaInsightSection.astro';
 import Breadcrumbs from './Breadcrumbs.astro';
 import CaseList from './CaseList.astro';
 import FavoriteButton from './FavoriteButton.astro';
@@ -13,7 +14,9 @@ import Base from '../layouts/Base.astro';
 import {
   countByTag,
   countTagByCity,
+  existingOrgIds,
   getAreaCounts,
+  getAreaInsight,
   getDataVersion,
   listCases,
   listCitiesWithCounts,
@@ -22,8 +25,9 @@ import {
   type Area,
 } from '../lib/db';
 import { todayInJst } from '../lib/format';
-import { GYOSHU } from '../lib/gyoshu';
+import { GYOSHU, gyoshuLabel } from '../lib/gyoshu';
 import { cityNoindex } from '../lib/indexing';
+import { MIN_YEARLY_CASES } from '../lib/insights';
 
 type Props = { pref: Area; city: Area | null };
 
@@ -36,7 +40,7 @@ const NEIGHBOR_LIMIT = 8;
 const PICKUP_LIMIT = 6;
 const scope = { lgCode: pref.lg_code, cityCode: city?.code };
 
-const [counts, version, dueSoon, newest, tagCounts, orgs, cities, pickup] = await Promise.all([
+const [counts, version, dueSoon, newest, tagCounts, orgs, cities, pickup, insight] = await Promise.all([
   getAreaCounts(pref.lg_code, city?.code),
   getDataVersion(),
   listCases({ ...scope, deadlineFrom: todayInJst() }, { limit: DUE_LIMIT, sort: 'deadline', withTotal: false }),
@@ -46,7 +50,9 @@ const [counts, version, dueSoon, newest, tagCounts, orgs, cities, pickup] = awai
   listCitiesWithCounts(pref.lg_code),
   // 今週のねらい目：参加しやすさのラベルが付いた締切前の仕事（期限のインデックスから読む）
   listCases({ ...scope, deadlineFrom: todayInJst(), labeled: true }, { limit: PICKUP_LIMIT, sort: 'deadline', withTotal: false }),
+  getAreaInsight(city?.code ?? pref.lg_code),
 ]);
+const linkableOrgs = await existingOrgIds(insight?.top_orgs.map((o) => o.org_id) ?? []);
 
 // 「締切が近い仕事」には「今週のねらい目」に出したものを、「新しく貼り出された仕事」にはその両方を重ねて出さない
 const pickupIds = new Set(pickup.cases.map((c) => c.id));
@@ -73,18 +79,27 @@ const savedQuery = city ? `city=${city.slug}&pref=${pref.slug}` : `pref=${pref.s
 const lead = city
   ? `国・${pref.name}・${city.name}などが、${city.name}内で出した仕事をまとめています。`
   : `国・${pref.name}・県内の市町村などが、${pref.name}内で出した仕事をまとめています。`;
-// 検索結果でクリックされるよう、タイトルと説明文に件数と主な発注機関を入れる（Search Console：市名＋入札で8〜20位なのにクリック0、2026-11-26）
-const placeName = city ? `${pref.name}${city.name}` : pref.name;
+// 検索結果でクリックされるよう、タイトルは「◯◯市の入札情報」で始め、新着件数と更新日を入れる。
+// 説明文には件数・締切が近い件数・過去12か月の多い業種と主な発注機関を入れる
+// （Search Console：「市名 入札」で10位前後なのにクリックがほぼ0。2026-11-26 に件数を入れ、2026-12-10 に見直し）
 const fmt = (n: number) => n.toLocaleString('ja-JP');
-const titleCounts = counts.total > 0 ? `（${fmt(counts.total)}件掲載${counts.week > 0 ? `・今週${fmt(counts.week)}件` : ''}）` : '';
-const pageTitle = `${placeName}の入札情報${titleCounts}`;
-const orgNames = orgs.slice(0, 3).map((o) => o.organization_name);
-const pageDescription =
-  `${placeName}の入札・公告を${fmt(counts.total)}件掲載中（${asOf ?? '最新'}時点）。` +
-  (counts.week > 0 ? `今週の新着${fmt(counts.week)}件、` : '') +
-  (counts.due7 > 0 ? `締切7日以内${fmt(counts.due7)}件。` : '') +
-  (orgNames.length > 0 ? `${orgNames.join('・')}などの仕事を、` : '') +
-  '業種や締切から無料で探せます。';
+const placeLabel = city ? `${city.name}（${pref.name}）` : pref.name;
+const updated = version === '0' ? null : new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric' }).format(new Date(version));
+const titleNews = [counts.week > 0 ? `新着${fmt(counts.week)}件` : counts.total > 0 ? `${fmt(counts.total)}件掲載` : '', updated ? `${updated}更新` : '']
+  .filter(Boolean)
+  .join('・');
+const pageTitle = `${name}の入札情報・公告一覧${city ? `（${pref.name}）` : ''}${titleNews ? `｜${titleNews}` : ''}`;
+const yearlyTags = insight && insight.total >= MIN_YEARLY_CASES ? insight.by_tag.slice(0, 2).map(([tag]) => gyoshuLabel(tag)) : [];
+const orgNames = (insight && insight.total >= MIN_YEARLY_CASES && insight.top_orgs.length > 0 ? insight.top_orgs.map((o) => o.name) : orgs.map((o) => o.organization_name)).slice(0, 2);
+const pageDescription = [
+  `${placeLabel}の入札・公告を${fmt(counts.total)}件掲載（${asOf ?? '最新'}時点）。`,
+  counts.week > 0 || counts.due7 > 0
+    ? `${[counts.week > 0 ? `今週の新着${fmt(counts.week)}件` : '', counts.due7 > 0 ? `締切7日以内${fmt(counts.due7)}件` : ''].filter(Boolean).join('、')}。`
+    : '',
+  insight && insight.total >= MIN_YEARLY_CASES ? `過去12か月の公告は${fmt(insight.total)}件${yearlyTags.length > 0 ? `で、${yearlyTags.join('、')}が多め` : ''}。` : '',
+  orgNames.length > 0 ? `主な発注機関は${orgNames.join('・')}など。` : '',
+  '締切が近い仕事や業種別の一覧を、登録なし・無料で確認できます。',
+].join('');
 const crumbs = city ? [{ label: pref.name, href: `/${pref.slug}` }, { label: city.name }] : [{ label: pref.name }];
 ---
 
@@ -153,6 +168,7 @@ const crumbs = city ? [{ label: pref.name, href: `/${pref.slug}` }, { label: cit
         </div>
         <CaseList cases={newCases} emptyMessage={`${name}の掲示板には、まだ仕事が貼り出されていません。`} />
       </section>
+      <AreaInsightSection name={name} insight={insight} linkableOrgs={linkableOrgs} tagHref={tagHref} />
       {
         tags.length > 0 && (
           <section class="block">

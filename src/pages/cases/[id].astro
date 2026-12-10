@@ -14,7 +14,7 @@ import { categoryLabel, findCategory } from '../../lib/categories';
 import { getAreaByCode, getCase, getCaseAi, getCaseAwards, getCaseDescription, getCaseTags, listCases, parseAttachments } from '../../lib/db';
 import { nextDeadline, type DeadlineCandidate } from '../../lib/deadlines';
 import { pickFirstGuides } from '../../lib/first-guides';
-import { formatDate, formatFileSize } from '../../lib/format';
+import { formatDate, formatFileSize, todayInJst } from '../../lib/format';
 import { listGuides } from '../../lib/guides';
 import { gyoshuLabel } from '../../lib/gyoshu';
 import { caseNoindex } from '../../lib/indexing';
@@ -203,7 +203,7 @@ const recentEntry = {
 };
 ---
 
-<Base title={title} description={metaDescription} noindex={caseNoindex({ hasAi: Boolean(ai) })} bare>
+<Base title={title} description={metaDescription} noindex={caseNoindex({ hasAi: Boolean(ai), deadline: tenderValue, today: todayInJst() })} bare>
   <main class="container detail">
     <div class="no-print"><Breadcrumbs items={crumbs} /></div>
 

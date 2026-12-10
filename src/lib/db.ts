@@ -575,6 +575,20 @@ export type AreaTagInsight = MonthlySeries & {
   award_prices?: PriceSummary | null;
 };
 
+/** 都道府県・市区町村の統計（過去12か月。scripts/lib/stats.mjs の areaInsight） */
+export type AreaInsight = MonthlySeries & {
+  by_category: Record<string, number>;
+  by_tag: [string, number][];
+  top_orgs: { org_id: string; name: string; n: number }[];
+  peak_months: PeakMonth[];
+};
+
+/** code は areas.code（都道府県は lg_code、市区町村は市区町村コード） */
+export async function getAreaInsight(code: string): Promise<AreaInsight | null> {
+  const row = await db().prepare('SELECT data FROM area_insights WHERE area_code = ?').bind(code).first<{ data: string }>();
+  return row ? (parseJsonObject(row.data) as AreaInsight) : null;
+}
+
 export async function getOrgInsight(orgId: string): Promise<OrgInsight | null> {
   const row = await db().prepare('SELECT data FROM org_insights WHERE org_id = ?').bind(orgId).first<{ data: string }>();
   return row ? (parseJsonObject(row.data) as OrgInsight) : null;
@@ -625,9 +639,14 @@ export async function getCaseAwards(caseId: string): Promise<CaseAward[]> {
 // インデックスの対象（src/lib/indexing.ts）と同じ条件のページだけを返す。エッジキャッシュ前提で、同期のあとに1回読まれる程度
 
 /** AI で公告を読んだ案件（案件ページが noindex にならないもの） */
-export async function listSitemapCases(): Promise<{ id: string; generated_at: string }[]> {
+/** サイトマップに載せる案件（src/lib/indexing.ts の caseNoindex と同じ条件：AI で読んだ・期限が今日以降か不明） */
+export async function listSitemapCases(today: string): Promise<{ id: string; generated_at: string }[]> {
   const { results } = await db()
-    .prepare('SELECT ai.case_id AS id, ai.generated_at FROM case_ai ai JOIN cases c ON c.id = ai.case_id')
+    .prepare(
+      `SELECT ai.case_id AS id, ai.generated_at FROM case_ai ai JOIN cases c ON c.id = ai.case_id
+       WHERE c.effective_deadline IS NULL OR substr(c.effective_deadline, 1, 10) >= ?`,
+    )
+    .bind(today)
     .all<{ id: string; generated_at: string }>();
   return results;
 }

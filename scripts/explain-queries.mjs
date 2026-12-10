@@ -31,6 +31,8 @@ const QUERIES = {
   '件数：締切前（COUNT）': `SELECT COUNT(*) FROM cases c WHERE ${SRC} AND c.effective_deadline >= '2026-11-05'`,
   '検索：キーワード': `${SUMMARY} WHERE ${SRC} AND ${KW} ${ORDER}`,
   '検索：キーワード×都道府県': `${SUMMARY} WHERE ${SRC} AND c.lg_code = '13' AND ${KW} ${ORDER}`,
+  '地域の統計（1件）': `SELECT data FROM area_insights WHERE area_code = '08201'`,
+  'サイトマップ：案件（期限が過ぎていない）': `SELECT ai.case_id, ai.generated_at FROM case_ai ai JOIN cases c ON c.id = ai.case_id WHERE c.effective_deadline IS NULL OR substr(c.effective_deadline, 1, 10) >= '2026-12-10'`,
   '案件（1件）': `SELECT * FROM cases WHERE id = '45d36282ece39620' AND +source = 'kkj'`,
   '公告文（分割）': `SELECT text FROM case_descriptions WHERE case_id = '45d36282ece39620' ORDER BY seq`,
   '関連：同じ都道府県×業種': SUMMARY.replace('FROM cases c', 'FROM case_tags t JOIN cases c ON c.id = t.case_id') + ` WHERE ${SRC} AND t.tag = 'seiso' AND c.lg_code = '13' AND c.id != 'x' ORDER BY c.cft_issue_date DESC LIMIT 5`,

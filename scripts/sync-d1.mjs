@@ -13,7 +13,7 @@
 //   case_tags         … タグの組み合わせが変わった案件だけ、消してから入れ直す
 //   case_awards       … 落札結果（調達案件番号で照合できたものだけ）。組み合わせが変わった案件だけ入れ直す
 //   case_labels       … 参加しやすさのラベル（src/lib/labels.ts のルール）。組み合わせが変わった案件だけ入れ直す
-//   case_counts / org_stats / org_insights / area_tag_insights … 同期のたびに計算し、変わった行だけ upsert、無くなった行は削除
+//   case_counts / org_stats / org_insights / area_tag_insights / area_insights … 同期のたびに計算し、変わった行だけ upsert、無くなった行は削除
 //     （統計は過去12か月。過去分 cases_history は手元だけにあり、D1 には集計結果だけを送る）
 //   手元から消えた案件は D1 からも消す（外部キーで case_ai などもまとめて消える）
 //
@@ -93,6 +93,7 @@ planDerived('area_tag_insights', insights.areaTags, (r) => `${r.lg_code}|${r.tag
   const [lg, tag] = key.split('|');
   return `DELETE FROM area_tag_insights WHERE lg_code = ${sqlLiteral(lg)} AND tag = ${sqlLiteral(tag)};`;
 });
+planDerived('area_insights', insights.areas, (r) => r.area_code, ['area_code'], (key) => `DELETE FROM area_insights WHERE area_code = ${sqlLiteral(key)};`);
 }
 
 if (units.length === 0) {

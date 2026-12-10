@@ -1,0 +1,111 @@
+---
+// 都道府県・市区町村の入札の傾向（過去12か月）。数字は scripts/lib/stats.mjs が同期のときに計算した値（area_insights）
+// 年間 MIN_YEARLY_CASES 件未満の地域は統計を持たないので、このセクションごと出さない（空欄や0件だらけにしない）
+import type { AreaInsight } from '../lib/db';
+import { CATEGORIES } from '../lib/categories';
+import { gyoshuLabel } from '../lib/gyoshu';
+import { hasEnoughData, monthlyAverage, peakText, periodLabel, recentTrend } from '../lib/insights';
+import MonthlyBarChart from './MonthlyBarChart.astro';
+
+type Props = {
+  name: string;
+  insight: AreaInsight | null;
+  linkableOrgs: Set<string>;
+  tagHref: (tag: string) => string;
+};
+
+const { name, insight, linkableOrgs, tagHref } = Astro.props;
+const enough = hasEnoughData(insight);
+
+/** 種別の割合は、種別が分かる案件がこの件数以上あるときだけ文章にする */
+const MIN_CATEGORY_SAMPLES = 10;
+
+const categories = enough
+  ? CATEGORIES.map((c) => ({ ...c, n: insight.by_category[c.slug] ?? 0 })).filter((c) => c.n > 0).sort((a, b) => b.n - a.n)
+  : [];
+const classified = categories.reduce((sum, c) => sum + c.n, 0);
+const uncategorized = enough ? insight.total - classified : 0;
+const share = (n: number) => {
+  const tenths = Math.round((n / classified) * 10);
+  return tenths >= 10 ? 'ほとんど' : tenths <= 0 ? '1割未満' : `約${tenths}割`;
+};
+const categorySentence =
+  classified >= MIN_CATEGORY_SAMPLES
+    ? `種別が分かる${classified}件のうち、${categories.map((c) => `${c.label}が${share(c.n)}`).join('、')}です。`
+    : '';
+const topTags = enough ? insight.by_tag.slice(0, 3).map(([tag]) => gyoshuLabel(tag)) : [];
+const topOrgs = enough ? insight.top_orgs.slice(0, 3) : [];
+const trend = enough ? recentTrend(insight) : null;
+const tagPart = topTags.length > 0 ? `業種では${topTags.join('、')}が多く` : '';
+const orgPart = topOrgs.length > 0 ? `発注が多いのは${topOrgs.map((o) => `${o.name}（${o.n}件）`).join('、')}です` : '';
+const detailSentence = tagPart && orgPart ? `${tagPart}、${orgPart}。` : tagPart ? `${tagPart}なっています。` : orgPart ? `${orgPart}。` : '';
+---
+
+{
+  enough && insight && (
+    <section class="card area-insight">
+      <h2>{name}の入札の傾向（過去12か月）</h2>
+      <p>
+        {periodLabel(insight)}に官公需情報ポータルサイトへ掲載された{name}の入札・公告は<strong>{insight.total.toLocaleString('ja-JP')}件</strong>
+        、月平均{monthlyAverage(insight)}件でした。直近3か月は月平均{trend!.recent}件で、{trend!.comparison}です。
+        {categorySentence}
+        {detailSentence}
+      </p>
+      {insight.peak_months.length > 0 && <p>件数が多かった月は{peakText(insight.peak_months)}でした。</p>}
+      <MonthlyBarChart months={insight.months} values={insight.monthly} caption={`${name}の月ごとの公告件数`} />
+      <div class="breakdown">
+        {categories.length > 0 && (
+          <div>
+            <h3>種別の内訳</h3>
+            <ul>
+              {categories.map((c) => (
+                <li>{c.label}：{c.n.toLocaleString('ja-JP')}件</li>
+              ))}
+              {uncategorized > 0 && <li class="muted">種別の記載なし：{uncategorized.toLocaleString('ja-JP')}件</li>}
+            </ul>
+          </div>
+        )}
+        {insight.by_tag.length > 0 && (
+          <div>
+            <h3>多い業種</h3>
+            <ul>
+              {insight.by_tag.map(([tag, n]) => (
+                <li>
+                  <a href={tagHref(tag)}>{gyoshuLabel(tag)}</a>：{n.toLocaleString('ja-JP')}件
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {insight.top_orgs.length > 0 && (
+          <div>
+            <h3>発注が多い機関</h3>
+            <ol>
+              {insight.top_orgs.map((o) => (
+                <li>
+                  {linkableOrgs.has(o.org_id) ? <a href={`/orgs/${o.org_id}`}>{o.name}</a> : o.name}：{o.n.toLocaleString('ja-JP')}件
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+      </div>
+      <p class="muted note">
+        官公需情報ポータルサイトに掲載された案件をもとに集計しています。{name}で公告されたすべての入札ではありません。業種は件名のキーワードなどから自動で分類しているため、1件が複数の業種に入ることがあります。
+      </p>
+    </section>
+  )
+}
+
+<style>
+  .area-insight { padding: 28px 32px; }
+  .area-insight h2 { font-size: 18px; margin: 0 0 12px; }
+  .area-insight h3 { font-size: 15px; margin: 8px 0 4px; }
+  .area-insight p { margin: 0 0 12px; }
+  .area-insight .note { margin: 16px 0 0; }
+  .breakdown { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 24px; }
+  .breakdown ul, .breakdown ol { margin: 0; padding-left: 1.4em; }
+  @media (max-width: 600px) {
+    .area-insight { padding: 20px; }
+  }
+</style>

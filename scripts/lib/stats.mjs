@@ -1,4 +1,4 @@
-// 発注機関・地域×業種の統計（過去12か月）を手元で計算する。D1 には結果（JSON）だけを送る（scripts/sync-d1.mjs）
+// 発注機関・地域×業種・地域（都道府県・市区町村）の統計（過去12か月）を手元で計算する。D1 には結果（JSON）だけを送る（scripts/sync-d1.mjs）
 //
 // 元データ：cases（今の掲載分、kkj）と cases_history（過去分。scripts/fetch-kkj-history.mjs）を案件IDで重ねたもの。
 // 業種は、今の掲載分は case_tags（AI のタグを含む）、過去分は件名のキーワード（src/lib/gyoshu.ts）で判定する。
@@ -11,6 +11,8 @@ export const MIN_COVERAGE = 0.95;
 /** 年間この件数未満なら統計を出さない（ページは noindex） */
 export const MIN_YEARLY_CASES = 5;
 const TOP_ORGS = 5;
+const AREA_TOP_TAGS = 5;
+const AREA_TOP_ORGS = 5;
 
 /** @returns {string[]} 'YYYY-MM' を古い順に12個 */
 export function statsMonths(today = new Date()) {
@@ -40,7 +42,7 @@ export function computeInsights(db, { orgIds, sources }) {
 
   // 今の掲載分を優先して、過去分と重ねる
   const rows = new Map();
-  const columns = 'id, project_name, organization_name, org_id, lg_code, category, cft_issue_date, tender_submission_deadline, opening_tenders_event';
+  const columns = 'id, project_name, organization_name, org_id, lg_code, city_code, category, cft_issue_date, tender_submission_deadline, opening_tenders_event';
   for (const r of db.prepare(`SELECT ${columns} FROM cases_history WHERE cft_issue_date BETWEEN ? AND ?`).iterate(first, last)) {
     rows.set(r.id, { ...r, tags: classifyByKeywords(r.project_name, r.category) });
   }
@@ -63,12 +65,15 @@ export function computeInsights(db, { orgIds, sources }) {
 
   const orgGroups = new Map();
   const areaTagGroups = new Map();
+  const areaGroups = new Map(); // 都道府県（lg_code）と市区町村（city_code）
   const add = (map, key, row) => {
     if (!map.has(key)) map.set(key, []);
     map.get(key).push(row);
   };
   for (const row of rows.values()) {
     if (row.org_id && orgIds.has(row.org_id)) add(orgGroups, row.org_id, row);
+    if (row.lg_code) add(areaGroups, row.lg_code, row);
+    if (row.city_code) add(areaGroups, row.city_code, row);
     for (const tag of row.tags) {
       add(areaTagGroups, `${row.lg_code}|${tag}`, row);
       add(areaTagGroups, `|${tag}`, row);
@@ -80,7 +85,11 @@ export function computeInsights(db, { orgIds, sources }) {
     const [lgCode, tag] = key.split('|');
     return { lg_code: lgCode, tag, data: JSON.stringify(areaTagInsight(list, months)) };
   });
-  return { months, orgs, areaTags, sourceRows: rows.size, coverage: coverage(db, first, last) };
+  // 年間 MIN_YEARLY_CASES 件未満の地域はページに出さないので、行も作らない（D1 の書き込みを減らす）
+  const areas = [...areaGroups]
+    .filter(([, list]) => list.length >= MIN_YEARLY_CASES)
+    .map(([areaCode, list]) => ({ area_code: areaCode, data: JSON.stringify(areaInsight(list, months)) }));
+  return { months, orgs, areaTags, areas, sourceRows: rows.size, coverage: coverage(db, first, last) };
 }
 
 /** 期間内の平日 × 47都道府県のうち、取得済み（history_runs か fetch_runs が ok）の割合 */
@@ -170,6 +179,30 @@ function areaTagInsight(list, months) {
     top_orgs: topEntries(byOrg, TOP_ORGS).map(([orgId, n]) => ({ org_id: orgId, name: names.get(orgId), n })),
     peak_months: peakMonths(months, monthly),
     award_prices: priceSummary(list.map((r) => r.award_price).filter((p) => p > 0)),
+  };
+}
+
+function areaInsight(list, months) {
+  const monthly = monthlyCounts(list, months);
+  const byCategory = new Map();
+  const byTag = new Map();
+  const byOrg = new Map();
+  const names = new Map();
+  for (const r of list) {
+    byCategory.set(r.category ?? '', (byCategory.get(r.category ?? '') ?? 0) + 1);
+    for (const t of r.tags) byTag.set(t, (byTag.get(t) ?? 0) + 1);
+    if (!r.org_id) continue;
+    byOrg.set(r.org_id, (byOrg.get(r.org_id) ?? 0) + 1);
+    names.set(r.org_id, r.organization_name);
+  }
+  return {
+    months,
+    monthly,
+    total: monthly.reduce((a, b) => a + b, 0),
+    by_category: Object.fromEntries(topEntries(byCategory, 4)),
+    by_tag: topEntries(byTag, AREA_TOP_TAGS),
+    top_orgs: topEntries(byOrg, AREA_TOP_ORGS).map(([orgId, n]) => ({ org_id: orgId, name: names.get(orgId), n })),
+    peak_months: peakMonths(months, monthly),
   };
 }
 

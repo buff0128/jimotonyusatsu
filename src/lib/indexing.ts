@@ -5,7 +5,7 @@
 //   - 都道府県のトップ（/ibaraki）
 //   - 全国の業種ページ（/gyoshu/seiso。統計が出せて掲載中が少なくないもの）
 //   - 掲載中が MIN_INDEXED_CITY_CASES 件以上の市区町村（/ibaraki/mito）
-//   - AI で公告を読んだ案件の詳細ページ
+//   - AI で公告を読んだ案件の詳細ページのうち、入札書の提出期限が過ぎていないもの（期限が分からないものを含む。2026-12-10 から）
 // 次のページは中身の多くが API の一覧の並べ替えなので、常に noindex（ページは残し、リンクはたどってもらう）。
 //   - 都道府県の一覧（/ibaraki/list）・都道府県×種別（/ibaraki/koji）
 //   - 都道府県×業種（/ibaraki/gyoshu/seiso）
@@ -15,9 +15,13 @@
 /** 市区町村のページは、掲載中がこの件数以上のときだけインデックスする（「締切が近い仕事」「新しく貼り出された仕事」が埋まる件数） */
 export const MIN_INDEXED_CITY_CASES = 20;
 
-/** 案件ページを noindex にするか（AI で公告を読んでいない案件は noindex） */
-export function caseNoindex({ hasAi }: { hasAi: boolean }): boolean {
-  return !hasAi;
+/**
+ * 案件ページを noindex にするか。AI で公告を読んでいない案件と、入札書の提出期限が過ぎた案件は noindex（ページは残す）。
+ * deadline は effective_deadline（API の期限、無ければ AI が読んだ期限）。today は JST の 'YYYY-MM-DD'
+ */
+export function caseNoindex({ hasAi, deadline, today }: { hasAi: boolean; deadline: string | null; today: string }): boolean {
+  if (!hasAi) return true;
+  return deadline !== null && deadline.slice(0, 10) < today;
 }
 
 /** 市区町村のページを noindex にするか */
