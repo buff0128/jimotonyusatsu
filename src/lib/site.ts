@@ -21,7 +21,7 @@ export const STAGING_NOINDEX = false;
  * AdSense のサイト運営者 ID（ca-pub-から始まる16桁）。AdSense の管理画面で確認して入れる。
  * 入れると全ページの <head> に AdSense のコード（審査用の所有権確認も兼ねる）が入り、/ads.txt が返るようになる。空のあいだはどちらも出さない
  */
-export const ADSENSE_CLIENT: string = '';
+export const ADSENSE_CLIENT: string = 'ca-pub-7048180234166938';
 
 /** docs/content/*.md の {{キー}} を置き換える値（astro.config.mjs の remark プラグインが使う） */
 export const PLACEHOLDERS = {
